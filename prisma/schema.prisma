@@ -1,0 +1,197 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Cursor {
+  id       String @id
+  eventSeq String
+  txDigest String
+}
+
+model Listing {
+  id        String @id @default(cuid())
+  listingId String @unique
+  tokenId   String
+  seller    String
+  price     String
+  status    String @default("active")
+
+  symbol    String?
+  ticker    String?
+  assetName String?
+  iconSrc   String?
+
+  tags             Tag[]
+  primaryMarket    PrimaryMarket?
+  underlyingMarket UnderlyingMarket?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  txDigest    String
+  eventSeq    String
+  timestampMs BigInt
+
+  @@unique([txDigest, eventSeq])
+  @@index([status])
+  @@index([seller])
+  @@index([tokenId])
+  @@index([ticker])
+}
+
+model Tag {
+  id        String  @id @default(cuid())
+  listingId String
+  listing   Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  categoryLayer String
+  categorySlug  String
+  categoryLabel String
+  tagSlug       String
+  tagLabel      String
+
+  @@index([listingId])
+}
+
+model PrimaryMarket {
+  id        String  @id @default(cuid())
+  listingId String  @unique
+  listing   Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  symbol            String
+  price             String
+  priceChange24h    String?
+  priceChangePct24h String?
+  totalHolders      Int
+  sharesMultiplier  String
+
+  priceHistory PriceHistory[]
+}
+
+model PriceHistory {
+  id              String        @id @default(cuid())
+  primaryMarketId String
+  primaryMarket   PrimaryMarket @relation(fields: [primaryMarketId], references: [id], onDelete: Cascade)
+
+  timestamp BigInt
+  price     String
+
+  @@index([primaryMarketId])
+  @@index([timestamp])
+}
+
+model UnderlyingMarket {
+  id        String  @id @default(cuid())
+  listingId String  @unique
+  listing   Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  ticker       String
+  name         String
+  priceHigh52w String
+  priceLow52w  String
+  volume       String
+  marketCap    String
+}
+
+model Document {
+  id              String   @id @default(cuid())
+  rwaTokenAddress String   @unique
+  issuer          String
+  currentVersion  Int
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  versions DocumentVersion[]
+  auditors DocumentAuditor[]
+
+  txDigest    String
+  eventSeq    String
+  timestampMs BigInt
+
+  @@unique([txDigest, eventSeq])
+  @@index([rwaTokenAddress])
+  @@index([issuer])
+}
+
+model DocumentVersion {
+  id         String   @id @default(cuid())
+  documentId String
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  versionIndex Int
+  blobId       String
+  objectId     String?
+  fileHash     String
+  description  String
+  timestamp    BigInt
+
+  txDigest String?
+  eventSeq String?
+
+  @@index([documentId])
+  @@index([versionIndex])
+}
+
+model DocumentAuditor {
+  id         String   @id @default(cuid())
+  documentId String
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  auditor    String
+  endorsedAt BigInt
+
+  txDigest String
+  eventSeq String
+
+  @@unique([documentId, auditor])
+  @@index([documentId])
+  @@index([auditor])
+}
+
+model ZKCommitment {
+  id              String @id @default(cuid())
+  rwaTokenAddress String @unique
+
+  documentCommitment String
+  ownerHash          String?
+  blobId             String
+  objectId           String?
+
+  verificationCount Int     @default(0)
+  lastVerified      BigInt?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  verifications ZKProofVerification[]
+
+  txDigest    String
+  eventSeq    String
+  timestampMs BigInt
+
+  @@unique([txDigest, eventSeq])
+  @@index([rwaTokenAddress])
+  @@index([documentCommitment])
+}
+
+model ZKProofVerification {
+  id           String       @id @default(cuid())
+  commitmentId String
+  commitment   ZKCommitment @relation(fields: [commitmentId], references: [id], onDelete: Cascade)
+
+  verifier   String
+  verifiedAt BigInt
+
+  txDigest String
+  eventSeq String
+
+  createdAt DateTime @default(now())
+
+  @@index([commitmentId])
+  @@index([verifier])
+  @@index([verifiedAt])
+}

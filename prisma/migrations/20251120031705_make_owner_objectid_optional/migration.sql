@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "ZKCommitment" ALTER COLUMN "ownerHash" DROP NOT NULL,
+ALTER COLUMN "objectId" DROP NOT NULL;
